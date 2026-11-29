@@ -2,6 +2,8 @@
 
 **Broken speech in. A full sentence out, spoken aloud in Tamil.**
 
+**Try it live:** [vaakku-kscd.onrender.com](https://vaakku-kscd.onrender.com) (patient screen) · [/caregiver](https://vaakku-kscd.onrender.com/caregiver) (caregiver page). Open it in Chrome on an Android phone and allow the mic. It runs on Render's free plan, so the first visit after a quiet spell takes about 50 seconds to wake up, and demo data resets when it sleeps. No mic? Use the sample buttons or "⌨ Type".
+
 After a stroke, or with Parkinson's, ALS or cerebral palsy, many people know exactly what they want to say but can't say it clearly. Today they point at letter boards one letter at a time while their family guesses.
 
 With Vaakku they say a few slurred, partial words, such as *"thanni… maathirai…"*. Vaakku offers three full sentences, like *"மாத்திரை போட தண்ணி வேணும்" (I need water to take my tablet)*. They pick one by voice ("onnu", "rendu", "moonu"), and the phone speaks it aloud.

@@ -31,7 +31,7 @@ function setMic(state) {
   $('micLabel').innerHTML = {
     idle: '<span class="ta">தட்டி பேசுங்க</span> · Tap and speak',
     listening: '<span class="ta">கேட்கிறேன்…</span> · Listening, tap to stop',
-    choice: '<span class="ta">ஒன்னு · ரெண்டு · மூணு சொல்லுங்க</span> · Listening for your choice',
+    choice: '<span class="ta">ஒன்னு · ரெண்டு · மூணு?</span> · Say a number',
     busy: '<span class="ta">யோசிக்கிறேன்…</span> · Thinking',
   }[state];
 }
@@ -211,6 +211,15 @@ async function handleTranscript(text, opts = {}) {
   }
 }
 
+// Each topic gets an icon and colour, like a speech therapist's colour-coded board. The sentence is
+// always written out too, so the icon never has to carry the meaning alone.
+const CATEGORY = {
+  medicine: ['💊', '#7cb8ff'], food: ['🍽️', '#5fd39a'], care: ['🛏️', '#b9a3ff'], pain: ['🤕', '#ff7b7f'],
+  things: ['👓', '#ffb35c'], feeling: ['💭', '#ff9ec0'], leisure: ['📺', '#5fd6d6'], social: ['🙏', '#ffd23f'],
+  call: ['📞', '#5fd39a'], family: ['👪', '#ff9ec0'],
+};
+const OTHER = ['💬', '#e5e5e5'];
+
 function renderCards() {
   const n = S.cfg.page;
   let items = S.req.suggestions.slice(S.page * n, S.page * n + n);
@@ -221,10 +230,12 @@ function renderCards() {
   $('cards').innerHTML = '';
   items.forEach((s, i) => {
     const b = document.createElement('button');
+    const [icon, color] = CATEGORY[s.call ? 'call' : s.category] || OTHER;
     b.className = `card${i === 0 ? ' first' : ''}`;
+    b.style.setProperty('--cat', color);
     b.innerHTML = `<div class="num">${i + 1}<small class="ta">${TA_NUM[i]}</small></div>
-      <div><div class="ta">${escapeHtml(s.ta)}</div><div class="en">${escapeHtml(s.en)}</div>${s.why ? `<div class="why">${escapeHtml(s.why)}</div>` : ''}</div>
-      <div class="icon">${s.call ? '📞' : ''}</div>`;
+      <div><div class="ta">${escapeHtml(s.ta)}</div><div class="en"><span class="icon-inline" aria-hidden="true">${icon}</span>${escapeHtml(s.en)}</div>${s.why ? `<div class="why">${escapeHtml(s.why)}</div>` : ''}</div>
+      <div class="icon" aria-hidden="true">${icon}</div>`;
     b.onclick = () => choose(S.page * n + i, 'tap');
     $('cards').appendChild(b);
   });
@@ -404,7 +415,7 @@ function wire() {
   const submit = () => { const v = $('typeInput').value; $('typeInput').value = ''; handleTranscript(v, { source: 'typed' }); };
   $('typeGo').onclick = submit;
   $('typeInput').onkeydown = (e) => { if (e.key === 'Enter') submit(); };
-  $('samples').innerHTML = `<span class="muted" style="font-size:13px;align-self:center">No mic? Try:</span>` + SAMPLES.map((s) => `<button class="chip ta">${s}</button>`).join('');
+  $('samples').innerHTML = `<span class="samples-label">No mic? Try:</span>` + SAMPLES.map((s) => `<button class="chip ta">${s}</button>`).join('');
   $('samples').querySelectorAll('.chip').forEach((c) => { c.onclick = () => handleTranscript(c.textContent, { source: 'sample' }); });
   document.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT') return;

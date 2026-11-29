@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#14110f">
+  <meta name="theme-color" content="#fbf6ee">
   <title>Vaakku · Caregiver</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="styles.css">
@@ -12,13 +12,13 @@
   <div class="cg">
     <div id="alertBanner" class="banner hidden"><span id="alertText"></span><button id="ackBtn">I'm on it</button></div>
     <header>
-      <h1><span style="color:var(--accent)">Vaakku</span> · Caregiver</h1>
+      <h1 style="display:flex;align-items:center;gap:10px"><img src="icon.svg" alt="" style="width:34px;height:34px;border-radius:10px"><span><span style="color:var(--accent-strong)">Vaakku</span> · Caregiver</span></h1>
       <span class="pill" id="caps"></span>
       <button class="small-btn" id="soundBtn">🔔 Enable alert sound</button>
       <a href="/" style="margin-left:auto">← Patient screen</a>
       <a href="/logout" id="signOut" class="hidden">Sign out</a>
     </header>
-    <p id="storageNote" class="note hidden" style="border:1px solid #6b5130;border-radius:12px;padding:10px 14px;margin:0 0 14px">⚠ This server forgets learned words, history, stats and anything changed on this page whenever it restarts. To keep a phone number, set it in <code>FAMILY_PHONES</code> on the server; those numbers show a 🔒 below.</p>
+    <p id="storageNote" class="note storage-note hidden">⚠ This server forgets learned words, history, stats and anything changed on this page whenever it restarts. To keep a phone number, set it in <code>FAMILY_PHONES</code> on the server; those numbers show a 🔒 below.</p>
 
     <div class="grid">
       <section class="panel wide">

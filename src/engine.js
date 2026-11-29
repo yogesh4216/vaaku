@@ -93,14 +93,14 @@ function learnedBoost(data, tokens, id) {
 function candidates(data) {
   const list = data.phrases.map((p) => ({
     id: p.id, ta: p.ta, en: p.en, action: p.action || null, times: p.times || [],
-    keys: keysOf(p.keys), source: p.custom ? 'learned phrase' : 'phrasebook',
+    keys: keysOf(p.keys), source: p.custom ? 'learned phrase' : 'phrasebook', category: p.category || 'custom',
   }));
   for (const c of data.contacts) {
     const nameKeys = keysOf([c.name, c.name_ta, ...(c.nicknames || [])]);
     for (const tpl of CONTACT_TEMPLATES) {
       list.push({
         id: `c:${c.id}:${tpl.kind}`, ta: tpl.ta(c), en: tpl.en(c), action: tpl.action(c),
-        times: [], keys: keysOf(tpl.keys), nameKeys, contact: c.id, kind: tpl.kind, source: 'family',
+        times: [], keys: keysOf(tpl.keys), nameKeys, contact: c.id, kind: tpl.kind, source: 'family', category: tpl.kind === 'call' ? 'call' : 'family',
       });
     }
   }
@@ -140,7 +140,7 @@ function rank(data, { transcript, alternatives = [], now = new Date() }) {
     if (hits.length) why.push(`heard: ${hits.join(', ')}`);
     if (learned > 0) why.push('learned from your past picks');
     if (timeBonus) why.push(`fits the ${slot}`);
-    return { id: c.id, ta: c.ta, en: c.en, action: c.action, source: c.source, score: +score.toFixed(3), matched: match > 0 || learned > 0, why: why.join(' · ') };
+    return { id: c.id, ta: c.ta, en: c.en, action: c.action, source: c.source, category: c.category, score: +score.toFixed(3), matched: match > 0 || learned > 0, why: why.join(' · ') };
   });
   scored.sort((a, b) => b.score - a.score);
   return { tokens, slot, ranked: scored.slice(0, PAGE * 4) };

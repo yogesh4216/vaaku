@@ -240,7 +240,7 @@ const routes = {
     return {
       type: 'suggestions', requestId, mode, engineMs, slot: ruled.slot,
       heard: ruled.tokens.map((t) => t.raw),
-      suggestions: suggestions.map(({ id, ta, en, source, why, score, action }) => ({ id, ta, en, source, why, score, call: action?.type === 'call' })),
+      suggestions: suggestions.map(({ id, ta, en, source, why, score, action, category }) => ({ id, ta, en, source, why, score, category: category || 'custom', call: action?.type === 'call' })),
     };
   },
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#14110f">
+  <meta name="theme-color" content="#fbf6ee">
   <title>Vaakku · வாக்கு</title>
   <link rel="icon" href="icon.svg" type="image/svg+xml">
   <link rel="manifest" href="manifest.webmanifest">
@@ -12,7 +12,7 @@
 <body>
   <div class="app">
     <header class="top">
-      <div class="brand">Vaakku</div>
+      <div class="brand"><img src="icon.svg" alt="">Vaakku</div>
       <div class="who ta" id="who"></div>
       <div class="pills">
         <span class="pill" id="slot"></span>
@@ -31,7 +31,11 @@
     </div>
 
     <div id="empty" class="empty">
-      <div>Tap anywhere on the screen and say a few words, even broken ones. Vaakku offers three full sentences and speaks the one you choose.</div>
+      <div class="hero">
+        <div class="hero-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg></div>
+        <div class="hero-ta ta">எங்கே வேணாலும் தட்டி பேசுங்க</div>
+        <div class="hero-en">Tap anywhere on the screen and say a few words, even broken ones. Vaakku offers three full sentences and speaks the one you choose.</div>
+      </div>
       <div class="samples" id="samples"></div>
     </div>
 

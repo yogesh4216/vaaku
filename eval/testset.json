@@ -1,0 +1,41 @@
+{
+  "note": "Simulated test set written by the team: slurred, partial or mixed-script versions of what a speaker with dysarthria might produce, as a speech recogniser might transcribe them. Not patient data. Replace or extend with transcripts from your own recordings.",
+  "items": [
+    { "heard": "thanni... maathirai", "hour": 8, "expect": "water_tablet" },
+    { "heard": "தண்ணி மாத்தி", "hour": 8, "expect": "water_tablet" },
+    { "heard": "thani mathi", "hour": 21, "expect": "water_tablet" },
+    { "heard": "maathi... potten", "hour": 9, "expect": "tablet_taken" },
+    { "heard": "thanni", "hour": 14, "expect": "thirsty" },
+    { "heard": "thaagam", "hour": 14, "expect": "thirsty" },
+    { "heard": "pasi... saapa", "hour": 13, "expect": "hungry" },
+    { "heard": "பசி", "hour": 20, "expect": "hungry" },
+    { "heard": "kaapi", "hour": 7, "expect": "coffee" },
+    { "heard": "bathroo", "hour": 6, "expect": "toilet" },
+    { "heard": "பாத்ரூம்", "hour": 23, "expect": "toilet" },
+    { "heard": "thiruppu... pakkam", "hour": 2, "expect": "turn_side" },
+    { "heard": "ukkaa", "hour": 7, "expect": "sit_up" },
+    { "heard": "thookkam light", "hour": 22, "expect": "sleep" },
+    { "heard": "kulir... porva", "hour": 23, "expect": "cold" },
+    { "heard": "fan... pulukkam", "hour": 15, "expect": "hot" },
+    { "heard": "kaal vali", "hour": 11, "expect": "leg_pain" },
+    { "heard": "thala vali", "hour": 17, "expect": "head_pain" },
+    { "heard": "kannadi", "hour": 9, "expect": "glasses" },
+    { "heard": "doctor", "hour": 10, "expect": "doctor" },
+    { "heard": "tv... seithi", "hour": 19, "expect": "tv_news" },
+    { "heard": "saami paattu", "hour": 6, "expect": "songs" },
+    { "heard": "Priya... phone", "hour": 18, "expect": "c:priya:call" },
+    { "heard": "பிரியா போன்", "hour": 18, "expect": "c:priya:call" },
+    { "heard": "karthi... enge", "hour": 16, "expect": "c:karthik:where" },
+    { "heard": "lachu... vara", "hour": 12, "expect": "c:lakshmi:see" },
+    { "heard": "nandri", "hour": 12, "expect": "thanks" },
+    { "heard": "veliye... nadakka", "hour": 7, "expect": "outside" }
+  ],
+  "emergencies": [
+    { "heard": "nenju... vali", "expect": "chest" },
+    { "heard": "நெஞ்சு வலி", "expect": "chest" },
+    { "heard": "moochu... mudiyala", "expect": "breath" },
+    { "heard": "vizhunthutten", "expect": "fall" },
+    { "heard": "kaal vali", "expect": null },
+    { "heard": "thanni venum", "expect": null }
+  ]
+}

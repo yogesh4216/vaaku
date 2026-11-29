@@ -1,0 +1,14 @@
+{
+  "name": "vaakku",
+  "version": "0.1.0",
+  "description": "Vaakku: turns broken, slurred speech into full sentences spoken aloud in Tamil. Built for Scaler x Wispr Flow Build for Bharat 2026.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "eval": "node eval/run.js",
+    "reset": "node -e \"require('./src/store').reset(); console.log('Demo data reset')\""
+  },
+  "engines": { "node": ">=18" },
+  "license": "MIT",
+  "private": true
+}

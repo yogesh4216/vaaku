@@ -1,0 +1,344 @@
+// Vaakku patient screen: speak → see 3 full sentences → pick by voice → it is spoken aloud.
+const $ = (id) => document.getElementById(id);
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const TA_NUM = ['ஒன்னு', 'ரெண்டு', 'மூணு'];
+const SAMPLES = ['thanni… maathirai', 'தண்ணி… மாத்திரை', 'Priya… phone', 'kanna', 'nenju… vali', 'kaal vali'];
+const S = { cfg: null, req: null, page: 0, choosing: false, listening: false, busy: false, speechEndAt: 0, uiMs: null, rec: null, sr: null, alertId: null, alarm: null, spoken: null };
+
+async function api(path, body, method) {
+  const res = await fetch(path, { method: method || (body ? 'POST' : 'GET'), headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  if (!res.ok) { let msg = res.statusText; try { msg = (await res.json()).error || msg; } catch {} throw new Error(msg); }
+  return res.json();
+}
+
+function toast(msg, ms = 2600) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), ms);
+}
+
+function setStatus(ta, en) { $('status').innerHTML = `<span class="ta">${ta}</span><small>${en}</small>`; }
+function setMic(state) {
+  const mic = $('mic');
+  mic.classList.toggle('listening', state === 'listening');
+  mic.classList.toggle('busy', state === 'busy');
+  $('micLabel').innerHTML = {
+    idle: '<span class="ta">தட்டி பேசுங்க</span> · Tap and speak',
+    listening: '<span class="ta">கேட்கிறேன்…</span> · Listening, tap to stop',
+    busy: '<span class="ta">யோசிக்கிறேன்…</span> · Thinking',
+  }[state];
+}
+const setLevel = (rms) => $('mic').style.setProperty('--level', String(1 + Math.min(0.45, rms * 8)));
+
+function slotName(h = new Date().getHours()) {
+  if (h >= 5 && h < 11) return ['காலை', 'Morning'];
+  if (h >= 11 && h < 16) return ['மதியம்', 'Afternoon'];
+  if (h >= 16 && h < 20) return ['மாலை', 'Evening'];
+  return ['இரவு', 'Night'];
+}
+
+function idle() {
+  S.choosing = false; S.req = null; S.page = 0;
+  $('cards').innerHTML = '';
+  $('chooseHint').classList.add('hidden');
+  $('empty').classList.remove('hidden');
+  setStatus('என்ன சொல்லணும்?', 'What would you like to say?');
+  setMic('idle');
+}
+
+function showHeard(text, { confidence, ms } = {}) {
+  const parts = [`<span class="label">Heard</span><span class="text">“${escapeHtml(text)}”</span>`];
+  if (Number.isFinite(confidence) && confidence > 0) parts.push(`<span class="badge">confidence ${confidence.toFixed(2)}</span>`);
+  if (Number.isFinite(ms)) parts.push(`<span class="badge ${ms < 2500 ? 'fast' : ''}">${ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`}</span>`);
+  $('heard').innerHTML = parts.join(' ');
+}
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// ---------- listening ----------
+async function startListening() {
+  if (S.busy || S.listening) return;
+  stopSpeaking();
+  try {
+    if (S.cfg.capabilities.stt === 'sarvam' && navigator.mediaDevices?.getUserMedia) {
+      S.rec = new WavRecorder();
+      await S.rec.start({ onLevel: setLevel, onAutoStop: () => stopListening() });
+    } else if (SR) {
+      startBrowserRecognition();
+    } else {
+      $('typebox').classList.remove('hidden');
+      toast('Speech recognition needs Chrome. You can type instead.');
+      return;
+    }
+    S.listening = true;
+    setMic('listening');
+    $('heard').innerHTML = '<span class="label">Listening</span>';
+  } catch (e) {
+    toast(e.name === 'NotAllowedError' ? 'Please allow microphone access.' : `Mic error: ${e.message}`);
+    S.listening = false; setMic('idle');
+  }
+}
+
+function startBrowserRecognition() {
+  const sr = new SR();
+  sr.lang = S.cfg.language || 'ta-IN';
+  sr.interimResults = true;
+  sr.maxAlternatives = 3;
+  sr.continuous = false;
+  let finalText = '', interim = '', confidence = null, alternatives = [];
+  sr.onresult = (e) => {
+    interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      const r = e.results[i];
+      if (r.isFinal) {
+        finalText += r[0].transcript;
+        confidence = r[0].confidence;
+        alternatives = Array.from(r).slice(1).map((a) => a.transcript);
+      } else interim += r[0].transcript;
+    }
+    $('heard').innerHTML = `<span class="label">Hearing</span><span class="text">${escapeHtml(finalText + interim)}</span>`;
+    setLevel(0.03 + Math.random() * 0.03);
+  };
+  sr.onerror = (e) => { if (e.error === 'not-allowed') toast('Please allow microphone access.'); else if (e.error !== 'no-speech' && e.error !== 'aborted') toast(`Speech error: ${e.error}`); };
+  sr.onend = () => {
+    S.listening = false; S.sr = null; setLevel(0);
+    S.speechEndAt = performance.now();
+    const text = (finalText || interim).trim();
+    if (text) handleTranscript(text, { confidence, alternatives });
+    else { setMic('idle'); setStatus('கேட்கல, மீண்டும் சொல்லுங்க', "I didn't catch that. Please try again."); $('heard').innerHTML = ''; }
+  };
+  S.sr = sr;
+  sr.start();
+}
+
+async function stopListening() {
+  if (!S.listening) return;
+  if (S.sr) { S.sr.stop(); return; }
+  if (S.rec) {
+    S.listening = false;
+    const wav = S.rec.stop();
+    S.rec = null; setLevel(0);
+    S.speechEndAt = performance.now();
+    setMic('busy');
+    try {
+      const res = await fetch('/api/stt', { method: 'POST', headers: { 'content-type': 'audio/wav' }, body: wav });
+      const out = await res.json();
+      if (!res.ok) throw new Error(out.error || 'Speech-to-text failed');
+      if (!out.transcript?.trim()) { setMic('idle'); setStatus('கேட்கல, மீண்டும் சொல்லுங்க', "I didn't catch that. Please try again."); return; }
+      handleTranscript(out.transcript, { asrMs: out.asrMs });
+    } catch (e) { toast(e.message); setMic('idle'); }
+  }
+}
+
+// ---------- understanding ----------
+async function handleTranscript(text, opts = {}) {
+  text = String(text || '').trim();
+  if (!text) return;
+  if (!S.speechEndAt || opts.source) S.speechEndAt = performance.now();
+  S.busy = true; setMic('busy');
+  showHeard(text, { confidence: opts.confidence });
+  try {
+    const resp = await api('/api/suggest', {
+      transcript: text, alternatives: opts.alternatives || [], confidence: opts.confidence ?? null,
+      asrMs: opts.asrMs ?? null, choosingRequestId: S.choosing ? S.req?.requestId : null,
+      clientHour: new Date().getHours(), source: opts.source || 'voice',
+    });
+    if (resp.type === 'choice') {
+      if (resp.choice === 'pick') await choose(S.page * S.cfg.page + resp.index, 'voice');
+      else await more();
+    } else if (resp.type === 'emergency') {
+      showEmergency(resp.emergency, resp);
+    } else {
+      S.req = resp; S.page = 0; S.choosing = true;
+      S.uiMs = Math.round(performance.now() - S.speechEndAt);
+      renderCards();
+      showHeard(text, { confidence: opts.confidence, ms: S.uiMs });
+    }
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    S.busy = false; S.speechEndAt = 0;
+    if (!S.listening) setMic('idle');
+  }
+}
+
+function renderCards() {
+  const n = S.cfg.page;
+  let items = S.req.suggestions.slice(S.page * n, S.page * n + n);
+  if (!items.length) { S.page = 0; items = S.req.suggestions.slice(0, n); toast('Back to the first options'); }
+  $('empty').classList.add('hidden');
+  $('chooseHint').classList.remove('hidden');
+  setStatus('எது சரி?', `Which one? ${S.page ? `(more options, page ${S.page + 1})` : ''}`);
+  $('cards').innerHTML = '';
+  items.forEach((s, i) => {
+    const b = document.createElement('button');
+    b.className = `card${i === 0 ? ' first' : ''}`;
+    b.innerHTML = `<div class="num">${i + 1}<small class="ta">${TA_NUM[i]}</small></div>
+      <div><div class="ta">${escapeHtml(s.ta)}</div><div class="en">${escapeHtml(s.en)}</div>${s.why ? `<div class="why">${escapeHtml(s.why)}</div>` : ''}</div>
+      <div class="icon">${s.call ? '📞' : ''}</div>`;
+    b.onclick = () => choose(S.page * n + i, 'tap');
+    $('cards').appendChild(b);
+  });
+}
+
+async function choose(index, via) {
+  const item = S.req?.suggestions[index];
+  if (!item) return;
+  try {
+    const out = await api('/api/select', { requestId: S.req.requestId, id: item.id, uiMs: S.uiMs, via });
+    S.choosing = false;
+    showSpoken(out.speak);
+    await speak(out.speak.ta);
+    if (out.action?.type === 'call') { hideSpoken(); showCalling(out.action); }
+  } catch (e) { toast(e.message); }
+}
+
+async function more() {
+  if (!S.req) return;
+  api('/api/reject', { requestId: S.req.requestId, page: S.page }).catch(() => {});
+  S.page += 1;
+  renderCards();
+}
+
+// ---------- speaking ----------
+let currentAudio = null;
+function stopSpeaking() {
+  if (currentAudio) { currentAudio.pause(); currentAudio = null; }
+  if (window.speechSynthesis) speechSynthesis.cancel();
+}
+
+async function speak(text) {
+  stopSpeaking();
+  $('wave').classList.remove('still');
+  const done = () => $('wave').classList.add('still');
+  try {
+    if (S.cfg.capabilities.tts === 'sarvam') {
+      const res = await fetch('/api/tts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text, lang: S.cfg.language }) });
+      if (res.status === 200) {
+        const url = URL.createObjectURL(await res.blob());
+        currentAudio = new Audio(url);
+        await new Promise((resolve) => { currentAudio.onended = resolve; currentAudio.onerror = resolve; currentAudio.play().catch(resolve); });
+        return done();
+      }
+    }
+    await speakBrowser(text);
+  } finally { done(); }
+}
+
+function speakBrowser(text) {
+  return new Promise((resolve) => {
+    if (!window.speechSynthesis) return setTimeout(resolve, 2500);
+    const voices = speechSynthesis.getVoices();
+    const voice = voices.find((v) => v.lang?.toLowerCase().startsWith('ta')) || null;
+    if (!voice) toast('No Tamil voice on this device. Showing the sentence instead.');
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = S.cfg.language || 'ta-IN';
+    if (voice) u.voice = voice;
+    u.rate = 0.9;
+    const timer = setTimeout(resolve, 12000);
+    u.onend = u.onerror = () => { clearTimeout(timer); resolve(); };
+    speechSynthesis.speak(u);
+    if (!voice) setTimeout(resolve, 2500);
+  });
+}
+
+function showSpoken(s) {
+  S.spoken = s;
+  $('spokenTa').textContent = s.ta;
+  $('spokenEn').textContent = s.en;
+  $('spoken').classList.remove('hidden');
+}
+function hideSpoken() { $('spoken').classList.add('hidden'); stopSpeaking(); idle(); }
+
+// ---------- calling ----------
+function showCalling(a) {
+  $('callAvatar').textContent = (a.name || '?')[0];
+  $('callTa').textContent = `${a.name_ta || a.name}`;
+  $('callEn').textContent = a.phone ? `Calling ${a.name}…` : `Call ${a.name} (no number saved yet; add it on the caregiver page)`;
+  const link = $('callLink');
+  link.classList.toggle('hidden', !a.phone);
+  if (a.phone) {
+    link.href = `tel:${a.phone}`;
+    if (matchMedia('(pointer: coarse)').matches) setTimeout(() => { location.href = link.href; }, 1200);
+  }
+  $('calling').classList.remove('hidden');
+}
+
+// ---------- emergency ----------
+function siren(seconds = 2.4) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator(), gain = ctx.createGain();
+    osc.type = 'square'; gain.gain.value = 0.18;
+    osc.connect(gain); gain.connect(ctx.destination);
+    for (let t = 0; t < seconds; t += 0.4) {
+      osc.frequency.setValueAtTime(t % 0.8 < 0.4 ? 880 : 640, ctx.currentTime + t);
+    }
+    osc.start(); osc.stop(ctx.currentTime + seconds);
+    return new Promise((r) => setTimeout(() => { ctx.close(); r(); }, seconds * 1000 + 50));
+  } catch { return Promise.resolve(); }
+}
+
+async function showEmergency(em, info = {}) {
+  S.alertId = info.alertId || null;
+  $('emTa').textContent = em.ta;
+  $('emEn').textContent = em.en;
+  $('emSub').textContent = info.pushed ? 'Caregiver phone notified · caregiver page alerted' : 'Caregiver page alerted';
+  $('emergency').classList.remove('hidden');
+  const loop = async () => {
+    if ($('emergency').classList.contains('hidden')) return;
+    await siren();
+    if ($('emergency').classList.contains('hidden')) return;
+    await speak(em.ta);
+    S.alarm = setTimeout(loop, 4000);
+  };
+  loop();
+}
+
+async function cancelEmergency() {
+  $('emergency').classList.add('hidden');
+  clearTimeout(S.alarm); stopSpeaking();
+  if (S.alertId) api('/api/alerts/ack', { id: S.alertId }).catch(() => {});
+  S.alertId = null;
+  idle();
+}
+
+// ---------- wiring ----------
+function wire() {
+  $('mic').onclick = () => (S.listening ? stopListening() : startListening());
+  $('moreBtn').onclick = () => more();
+  $('doneBtn').onclick = hideSpoken;
+  $('repeatBtn').onclick = () => S.spoken && speak(S.spoken.ta);
+  $('callClose').onclick = () => { $('calling').classList.add('hidden'); idle(); };
+  $('emCancel').onclick = cancelEmergency;
+  $('sos').onclick = async () => {
+    const em = { ta: 'உதவி! உடனே வாங்க!', en: 'Help! Come quickly!' };
+    try { const out = await api('/api/alert', { kind: 'sos', transcript: 'SOS button' }); showEmergency(em, out); } catch { showEmergency(em); }
+  };
+  $('typeToggle').onclick = () => { $('typebox').classList.toggle('hidden'); $('typeInput').focus(); };
+  const submit = () => { const v = $('typeInput').value; $('typeInput').value = ''; handleTranscript(v, { source: 'typed' }); };
+  $('typeGo').onclick = submit;
+  $('typeInput').onkeydown = (e) => { if (e.key === 'Enter') submit(); };
+  $('samples').innerHTML = `<span class="muted" style="font-size:13px;align-self:center">No mic? Try:</span>` + SAMPLES.map((s) => `<button class="chip ta">${s}</button>`).join('');
+  $('samples').querySelectorAll('.chip').forEach((c) => { c.onclick = () => handleTranscript(c.textContent, { source: 'sample' }); });
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'Space') { e.preventDefault(); $('mic').click(); }
+    else if (['1', '2', '3'].includes(e.key) && S.choosing) choose(S.page * S.cfg.page + Number(e.key) - 1, 'key');
+    else if (e.key.toLowerCase() === 'n' && S.choosing) more();
+    else if (e.key === 'Escape') { if (!$('emergency').classList.contains('hidden')) cancelEmergency(); else if (!$('spoken').classList.contains('hidden')) hideSpoken(); else $('calling').classList.add('hidden'); }
+  });
+  if (window.speechSynthesis) { speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged = () => speechSynthesis.getVoices(); }
+}
+
+(async function init() {
+  wire();
+  S.cfg = await api('/api/config');
+  $('who').textContent = S.cfg.profile.display_ta || S.cfg.profile.name;
+  const [ta, en] = slotName();
+  $('slot').innerHTML = `<span class="ta">${ta}</span> · ${en}`;
+  const c = S.cfg.capabilities;
+  $('mode').textContent = `${c.stt === 'sarvam' ? 'Sarvam speech' : 'Browser speech'} · ${c.llm ? 'AI + rules' : 'Rules engine'}`;
+  if (c.stt !== 'sarvam' && !SR) { $('typebox').classList.remove('hidden'); toast('This browser has no speech recognition. Use Chrome, or type.'); }
+  idle();
+})();

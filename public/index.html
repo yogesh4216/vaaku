@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ta">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#14110f">
+  <title>Vaakku · வாக்கு</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="top">
+      <div class="brand">Vaakku</div>
+      <div class="who ta" id="who"></div>
+      <div class="pills">
+        <span class="pill" id="slot"></span>
+        <span class="pill mode" id="mode"></span>
+        <a class="gear" href="/caregiver" title="Caregiver page">Caregiver</a>
+      </div>
+    </header>
+
+    <div class="status" id="status" aria-live="polite"></div>
+    <div class="heard" id="heard" aria-live="polite"></div>
+
+    <section id="cards" class="cards" aria-label="Suggestions"></section>
+    <div id="chooseHint" class="choose-hint hidden">
+      <span class="ta">சொல்லுங்கள்: <b>ஒன்னு</b> · <b>ரெண்டு</b> · <b>மூணு</b> — வேற வேணும்னா <b>இல்ல</b></span>
+      <button class="more" id="moreBtn"><span class="ta">இல்ல, வேற</span> · More</button>
+    </div>
+
+    <div id="empty" class="empty">
+      <div>Tap the mic and say a few words, even broken ones. Vaakku offers three full sentences and speaks the one you choose.</div>
+      <div class="samples" id="samples"></div>
+    </div>
+
+    <div class="typebox hidden" id="typebox">
+      <input id="typeInput" placeholder="Type what was heard, e.g. thanni maathirai" autocomplete="off">
+      <button id="typeGo">Go</button>
+    </div>
+
+    <div class="dock">
+      <button class="sos" id="sos" title="Emergency"><span class="ta">உதவி</span> SOS</button>
+      <div>
+        <button class="mic" id="mic" aria-label="Tap to speak">
+          <span class="ring"></span>
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>
+        </button>
+        <div class="mic-label" id="micLabel"></div>
+      </div>
+      <button class="type-toggle" id="typeToggle">⌨ Type</button>
+    </div>
+  </div>
+
+  <div class="overlay spoken hidden" id="spoken" role="dialog" aria-live="assertive">
+    <div class="box">
+      <div class="label"><span class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i></span> &nbsp;Speaking</div>
+      <div class="ta" id="spokenTa"></div>
+      <div class="en" id="spokenEn"></div>
+      <div class="actions">
+        <button class="btn" id="repeatBtn"><span class="ta">மீண்டும்</span> · Repeat</button>
+        <button class="btn primary" id="doneBtn"><span class="ta">சரி</span> · Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="overlay emergency hidden" id="emergency" role="alertdialog">
+    <div class="box">
+      <div class="big ta" id="emTa"></div>
+      <div class="en" id="emEn"></div>
+      <div class="sub" id="emSub">Caregiver alerted</div>
+      <button class="btn" id="emCancel">False alarm · Cancel</button>
+    </div>
+  </div>
+
+  <div class="overlay calling hidden" id="calling" role="dialog">
+    <div class="box">
+      <div class="avatar" id="callAvatar"></div>
+      <div class="ta" style="font-size:34px;font-weight:800" id="callTa"></div>
+      <div class="muted" style="font-size:18px;margin-top:6px" id="callEn"></div>
+      <div class="actions" style="margin-top:24px;display:flex;gap:12px;justify-content:center">
+        <a class="btn primary hidden" id="callLink" href="#">Call now</a>
+        <button class="btn" id="callClose">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="recorder.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#14110f">
+  <title>Vaakku · Caregiver</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="cg">
+    <div id="alertBanner" class="banner hidden"><span id="alertText"></span><button id="ackBtn">I'm on it</button></div>
+    <header>
+      <h1><span style="color:var(--accent)">Vaakku</span> · Caregiver</h1>
+      <span class="pill" id="caps"></span>
+      <button class="small-btn" id="soundBtn">🔔 Enable alert sound</button>
+      <a href="/" style="margin-left:auto">← Patient screen</a>
+    </header>
+
+    <div class="grid">
+      <section class="panel wide">
+        <h2>How well Vaakku is understanding him</h2>
+        <div class="stat-row" id="stats"></div>
+        <p class="note">Counted from real use on this device: every time he speaks and then picks a sentence. “Top 3” means the right sentence was in the first three options. Speech-to-options time is measured from the end of speech to the options appearing. <span id="statsNote"></span></p>
+      </section>
+
+      <section class="panel">
+        <h2>Alerts</h2>
+        <div id="alerts"><p class="note">No alerts.</p></div>
+      </section>
+
+      <section class="panel">
+        <h2>What he said today</h2>
+        <div id="history" style="max-height:340px;overflow:auto"><p class="note">Nothing yet.</p></div>
+      </section>
+
+      <section class="panel wide">
+        <h2>Family <span class="note">(names Vaakku listens for; tap 🎤 to fill a field by voice)</span></h2>
+        <table><thead><tr><th>Name</th><th>Tamil name</th><th>Relation</th><th>Phone</th><th>Also called</th><th></th></tr></thead><tbody id="contacts"></tbody></table>
+        <div class="form" style="margin-top:12px">
+          <div class="field">
+            <input id="cName" placeholder="Name (e.g. Anitha)"><button class="dict" data-for="cName" data-lang="en-IN">🎤</button>
+            <input id="cNameTa" class="ta" placeholder="Tamil name (அனிதா)"><button class="dict" data-for="cNameTa" data-lang="ta-IN">🎤</button>
+          </div>
+          <div class="field">
+            <input id="cRel" placeholder="Relation (Daughter-in-law)">
+            <input id="cPhone" placeholder="Phone (+91…)" inputmode="tel">
+            <input id="cNick" placeholder="Nicknames, comma separated (kanna, paapa)"><button class="dict" data-for="cNick" data-lang="ta-IN">🎤</button>
+          </div>
+          <div><button class="small-btn primary" id="addContact">Add family member</button></div>
+        </div>
+      </section>
+
+      <section class="panel wide">
+        <h2>Words Vaakku has learned</h2>
+        <div id="learned"><p class="note">Nothing learned yet. When he picks a sentence, Vaakku remembers which words he used for it.</p></div>
+      </section>
+
+      <section class="panel wide">
+        <h2>Phrasebook <span class="note">(sentences he often needs)</span></h2>
+        <div class="form">
+          <div class="field"><input id="pTa" class="ta" placeholder="Tamil sentence (எனக்கு கண்ணாடி வேணும்)"><button class="dict" data-for="pTa" data-lang="ta-IN">🎤</button></div>
+          <div class="field"><input id="pEn" placeholder="English meaning (I need my glasses)"><button class="dict" data-for="pEn" data-lang="en-IN">🎤</button></div>
+          <div class="field"><input id="pKeys" placeholder="Words he might say for it, comma separated (kannadi, glass)"><button class="dict" data-for="pKeys" data-lang="ta-IN">🎤</button></div>
+          <div><button class="small-btn primary" id="addPhrase">Add sentence</button></div>
+        </div>
+        <div style="max-height:420px;overflow:auto;margin-top:12px"><table><thead><tr><th>Tamil</th><th>English</th><th>Listens for</th><th></th></tr></thead><tbody id="phrases"></tbody></table></div>
+      </section>
+
+      <section class="panel wide">
+        <h2>Demo data</h2>
+        <p class="note">This install uses a simulated profile (Murugan Thatha). Reset clears learning, history and alerts and restores the starting phrasebook.</p>
+        <button class="small-btn danger" id="resetBtn">Reset demo data</button>
+      </section>
+    </div>
+  </div>
+  <script src="caregiver.js"></script>
+</body>
+</html>

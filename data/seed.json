@@ -1,0 +1,41 @@
+{
+  "profile": {
+    "name": "Murugan",
+    "display_ta": "முருகன் தாத்தா",
+    "language": "ta-IN",
+    "note": "Demo profile. Simulated user, not a real patient."
+  },
+  "contacts": [
+    { "id": "priya", "name": "Priya", "name_ta": "பிரியா", "dative_ta": "பிரியாவுக்கு", "accusative_ta": "பிரியாவை", "relation": "Daughter", "phone": "", "nicknames": ["priya", "priyamma", "பிரியா"] },
+    { "id": "karthik", "name": "Karthik", "name_ta": "கார்த்திக்", "dative_ta": "கார்த்திக்குக்கு", "accusative_ta": "கார்த்திக்கை", "relation": "Grandson", "phone": "", "nicknames": ["karthik", "karthi", "கார்த்திக்"] },
+    { "id": "lakshmi", "name": "Lakshmi", "name_ta": "லட்சுமி", "dative_ta": "லட்சுமிக்கு", "accusative_ta": "லட்சுமியை", "relation": "Wife", "phone": "", "nicknames": ["lakshmi", "lachu", "லட்சுமி"] }
+  ],
+  "phrases": [
+    { "id": "water_tablet", "ta": "மாத்திரை போட தண்ணி வேணும்", "en": "I need water to take my tablet", "keys": ["thanni", "maathirai", "water", "tablet", "marunthu"], "times": ["morning", "night"], "category": "medicine" },
+    { "id": "tablet_taken", "ta": "காலை மாத்திரை போட்டேனா?", "en": "Did I take my morning tablet?", "keys": ["maathirai", "kaalai", "tablet", "pottena"], "times": ["morning"], "category": "medicine" },
+    { "id": "bring_tablets", "ta": "என் மாத்திரையை எடுத்துட்டு வா", "en": "Bring my tablets", "keys": ["maathirai", "tablet", "marunthu", "eduthu"], "times": [], "category": "medicine" },
+    { "id": "thirsty", "ta": "தாகமா இருக்கு, தண்ணி குடு", "en": "I'm thirsty, please give me water", "keys": ["thanni", "thaagam", "water", "kudi", "kudu"], "times": ["afternoon"], "category": "food" },
+    { "id": "hungry", "ta": "பசிக்குது, சாப்பாடு வேணும்", "en": "I'm hungry, I want food", "keys": ["pasi", "pasikuthu", "saappaadu", "soru", "food", "sapadu"], "times": ["afternoon", "night"], "category": "food" },
+    { "id": "coffee", "ta": "ஒரு காபி வேணும்", "en": "I'd like a coffee", "keys": ["kaapi", "coffee", "tea", "chaya"], "times": ["morning", "evening"], "category": "food" },
+    { "id": "full", "ta": "போதும், வயிறு நிறைஞ்சிடுச்சு", "en": "That's enough, I'm full", "keys": ["pothum", "vayiru", "enough", "niranjiduchu"], "times": [], "category": "food" },
+    { "id": "toilet", "ta": "பாத்ரூம் போகணும்", "en": "I need to go to the bathroom", "keys": ["bathroom", "toilet", "baathroom", "onnukku", "motion", "kakkus"], "times": [], "category": "care" },
+    { "id": "turn_side", "ta": "என்னை ஒரு பக்கமா திருப்பி படுக்க வை", "en": "Please turn me on my side", "keys": ["thiruppu", "pakkam", "turn", "side", "padukka"], "times": ["night"], "category": "care" },
+    { "id": "sit_up", "ta": "என்னை உட்கார வை", "en": "Help me sit up", "keys": ["utkaaru", "ukkaaru", "ezhuppu", "sit", "uttkar"], "times": ["morning"], "category": "care" },
+    { "id": "sleep", "ta": "தூக்கம் வருது, லைட்டை அணை", "en": "I'm sleepy, please switch off the light", "keys": ["thookkam", "thoongu", "light", "anai", "sleep"], "times": ["night"], "category": "care" },
+    { "id": "cold", "ta": "குளிருது, போர்வை குடு", "en": "I'm cold, please give me a blanket", "keys": ["kulir", "kuliruthu", "porvai", "blanket", "cold"], "times": ["night"], "category": "care" },
+    { "id": "hot", "ta": "புழுக்கமா இருக்கு, ஃபேன் போடு", "en": "It's hot, please switch on the fan", "keys": ["fan", "pulukkam", "puzhukkam", "hot", "veyil"], "times": ["afternoon"], "category": "care" },
+    { "id": "leg_pain", "ta": "கால் வலிக்குது", "en": "My leg hurts", "keys": ["kaal", "leg", "vali", "valikkuthu"], "times": [], "category": "pain" },
+    { "id": "head_pain", "ta": "தலை வலிக்குது", "en": "I have a headache", "keys": ["thalai", "head", "vali", "valikkuthu"], "times": [], "category": "pain" },
+    { "id": "hand_pain", "ta": "கை வலிக்குது", "en": "My hand hurts", "keys": ["kai", "hand", "vali", "valikkuthu"], "times": [], "category": "pain" },
+    { "id": "eye_burn", "ta": "கண் எரியுது", "en": "My eyes are burning", "keys": ["kann", "kan", "eye", "eriyuthu"], "times": [], "category": "pain" },
+    { "id": "glasses", "ta": "என் கண்ணாடி எங்கே?", "en": "Where are my glasses?", "keys": ["kannaadi", "kannadi", "glasses", "specs"], "times": ["morning", "evening"], "category": "things" },
+    { "id": "doctor", "ta": "டாக்டர் கிட்ட பேசணும்", "en": "I want to talk to the doctor", "keys": ["doctor", "daaktar", "vaithiyar", "hospital"], "times": [], "category": "care" },
+    { "id": "tired", "ta": "களைப்பா இருக்கு, கொஞ்சம் ஓய்வு வேணும்", "en": "I'm tired, I need some rest", "keys": ["kalaippu", "oyvu", "tired", "rest", "asathi"], "times": ["afternoon", "evening"], "category": "feeling" },
+    { "id": "tv_news", "ta": "டிவி போடு, செய்தி பாக்கணும்", "en": "Turn on the TV, I want to watch the news", "keys": ["tv", "tivi", "seithi", "news"], "times": ["evening"], "category": "leisure" },
+    { "id": "songs", "ta": "சாமி பாட்டு போடு", "en": "Please play devotional songs", "keys": ["saami", "paattu", "song", "bhakthi", "kovil"], "times": ["morning", "evening"], "category": "leisure" },
+    { "id": "outside", "ta": "வெளியே கூட்டிட்டு போ", "en": "Please take me outside", "keys": ["veliye", "veliya", "outside", "koottittu", "nadakka"], "times": ["morning", "evening"], "category": "leisure" },
+    { "id": "stay", "ta": "கொஞ்சம் பக்கத்துல இரு", "en": "Please stay with me for a while", "keys": ["pakkathula", "irunga", "stay", "thunai"], "times": ["night"], "category": "feeling" },
+    { "id": "wait", "ta": "கொஞ்சம் பொறு, நான் சொல்றேன்", "en": "Wait a moment, let me say it", "keys": ["poru", "konjam", "wait", "solren"], "times": [], "category": "social" },
+    { "id": "thanks", "ta": "ரொம்ப நன்றி", "en": "Thank you so much", "keys": ["nandri", "thanks", "romba"], "times": [], "category": "social" }
+  ]
+}

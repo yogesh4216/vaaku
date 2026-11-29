@@ -1,0 +1,10 @@
+{
+  "name": "Vaakku",
+  "short_name": "Vaakku",
+  "description": "Turns broken speech into full sentences, spoken aloud in Tamil.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#14110f",
+  "theme_color": "#14110f",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}

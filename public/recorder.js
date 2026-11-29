@@ -7,7 +7,8 @@ class WavRecorder {
     const src = this.ctx.createMediaStreamSource(this.stream);
     this.proc = this.ctx.createScriptProcessor(4096, 1, 1);
     this.chunks = [];
-    let spoke = false, silent = 0;
+    this.spoke = false;
+    let silent = 0;
     const t0 = performance.now();
     this.proc.onaudioprocess = (e) => {
       const d = e.inputBuffer.getChannelData(0);
@@ -17,8 +18,8 @@ class WavRecorder {
       const rms = Math.sqrt(sum / d.length);
       onLevel(rms);
       const dur = d.length / this.ctx.sampleRate;
-      if (rms > 0.02) { spoke = true; silent = 0; } else if (spoke) { silent += dur; }
-      if ((spoke && silent > 1.3) || performance.now() - t0 > 10000) onAutoStop();
+      if (rms > 0.02) { this.spoke = true; silent = 0; } else if (this.spoke) { silent += dur; }
+      if ((this.spoke && silent > 1.3) || performance.now() - t0 > 10000) onAutoStop();
     };
     src.connect(this.proc);
     this.proc.connect(this.ctx.destination);

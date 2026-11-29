@@ -3,7 +3,8 @@ const $ = (id) => document.getElementById(id);
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const TA_NUM = ['ஒன்னு', 'ரெண்டு', 'மூணு'];
 const SAMPLES = ['thanni… maathirai', 'தண்ணி… மாத்திரை', 'Priya… phone', 'kanna', 'nenju… vali', 'kaal vali'];
-const S = { cfg: null, req: null, page: 0, choosing: false, listening: false, busy: false, speechEndAt: 0, uiMs: null, rec: null, sr: null, alertId: null, alarm: null, spoken: null };
+const S = { cfg: null, req: null, page: 0, choosing: false, listening: false, busy: false, speechEndAt: 0, uiMs: null, rec: null, sr: null, alertId: null, alarm: null, spoken: null,
+  voiceMode: false, autoSession: false, auto: { until: 0, rounds: 0 } };
 
 // With a PIN set on the server, a signed-out device is sent to the PIN screen.
 function checkPin(res) { if (res.status === 401) location.href = `/login?next=${encodeURIComponent(location.pathname)}`; }
@@ -25,11 +26,12 @@ function toast(msg, ms = 2600) {
 function setStatus(ta, en) { $('status').innerHTML = `<span class="ta">${ta}</span><small>${en}</small>`; }
 function setMic(state) {
   const mic = $('mic');
-  mic.classList.toggle('listening', state === 'listening');
+  mic.classList.toggle('listening', state === 'listening' || state === 'choice');
   mic.classList.toggle('busy', state === 'busy');
   $('micLabel').innerHTML = {
     idle: '<span class="ta">தட்டி பேசுங்க</span> · Tap and speak',
     listening: '<span class="ta">கேட்கிறேன்…</span> · Listening, tap to stop',
+    choice: '<span class="ta">ஒன்னு · ரெண்டு · மூணு சொல்லுங்க</span> · Listening for your choice',
     busy: '<span class="ta">யோசிக்கிறேன்…</span> · Thinking',
   }[state];
 }
@@ -43,6 +45,7 @@ function slotName(h = new Date().getHours()) {
 }
 
 function idle() {
+  cancelAutoListen();
   S.choosing = false; S.req = null; S.page = 0;
   $('cards').innerHTML = '';
   $('chooseHint').classList.add('hidden');
@@ -59,8 +62,27 @@ function showHeard(text, { confidence, ms } = {}) {
 }
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
+// ---------- hands-free choosing ----------
+// After he speaks and the options appear, the mic keeps listening for "onnu / rendu / moonu / illa"
+// for up to 30 seconds, so choosing needs no second tap. Typed and sample tries don't turn this on.
+const AUTO_LISTEN_MS = 30000;
+
+function keepListeningForChoice() {
+  if (!S.voiceMode || !S.choosing || S.listening || S.busy || Date.now() > S.auto.until) return;
+  startListening({ auto: true });
+}
+
+function cancelAutoListen() {
+  S.auto.until = 0;
+  if (!S.listening || !S.autoSession) return;
+  S.listening = false; setLevel(0);
+  if (S.sr) { S.sr.discarded = true; S.sr.abort(); }
+  if (S.rec) { S.rec.stop(); S.rec = null; }
+  setMic('idle');
+}
+
 // ---------- listening ----------
-async function startListening() {
+async function startListening({ auto = false } = {}) {
   if (S.busy || S.listening) return;
   stopSpeaking();
   try {
@@ -68,22 +90,24 @@ async function startListening() {
       S.rec = new WavRecorder();
       await S.rec.start({ onLevel: setLevel, onAutoStop: () => stopListening() });
     } else if (SR) {
-      startBrowserRecognition();
+      startBrowserRecognition(auto);
     } else {
       $('typebox').classList.remove('hidden');
       toast('Speech recognition needs Chrome. You can type instead.');
       return;
     }
     S.listening = true;
-    setMic('listening');
-    $('heard').innerHTML = '<span class="label">Listening</span>';
+    S.autoSession = auto;
+    setMic(auto ? 'choice' : 'listening');
+    if (!auto) $('heard').innerHTML = '<span class="label">Listening</span>';
   } catch (e) {
     toast(e.name === 'NotAllowedError' ? 'Please allow microphone access.' : `Mic error: ${e.message}`);
+    if (auto) S.auto.until = 0;
     S.listening = false; setMic('idle');
   }
 }
 
-function startBrowserRecognition() {
+function startBrowserRecognition(auto) {
   const sr = new SR();
   sr.lang = S.cfg.language || 'ta-IN';
   sr.interimResults = true;
@@ -103,12 +127,19 @@ function startBrowserRecognition() {
     $('heard').innerHTML = `<span class="label">Hearing</span><span class="text">${escapeHtml(finalText + interim)}</span>`;
     setLevel(0.03 + Math.random() * 0.03);
   };
-  sr.onerror = (e) => { if (e.error === 'not-allowed') toast('Please allow microphone access.'); else if (e.error !== 'no-speech' && e.error !== 'aborted') toast(`Speech error: ${e.error}`); };
+  sr.onerror = (e) => {
+    if (e.error === 'no-speech' || e.error === 'aborted') return;
+    toast(e.error === 'not-allowed' ? 'Please allow microphone access.' : `Speech error: ${e.error}`);
+    S.auto.until = 0; // a broken mic: don't keep retrying
+  };
   sr.onend = () => {
-    S.listening = false; S.sr = null; setLevel(0);
+    if (S.sr === sr) S.sr = null;
+    if (sr.discarded) return; // cancelled: he tapped a card, typed, or the screen changed
+    S.listening = false; setLevel(0);
     S.speechEndAt = performance.now();
     const text = (finalText || interim).trim();
-    if (text) handleTranscript(text, { confidence, alternatives });
+    if (text) handleTranscript(text, { confidence, alternatives, auto });
+    else if (auto && S.choosing) { setMic('idle'); setTimeout(keepListeningForChoice, 250); }
     else { setMic('idle'); setStatus('கேட்கல, மீண்டும் சொல்லுங்க', "I didn't catch that. Please try again."); $('heard').innerHTML = ''; }
   };
   S.sr = sr;
@@ -119,9 +150,12 @@ async function stopListening() {
   if (!S.listening) return;
   if (S.sr) { S.sr.stop(); return; }
   if (S.rec) {
+    const rec = S.rec, auto = S.autoSession;
     S.listening = false;
-    const wav = S.rec.stop();
+    const wav = rec.stop();
     S.rec = null; setLevel(0);
+    // Waiting for a choice and he said nothing: listen again without sending silence to Sarvam.
+    if (auto && !rec.spoke) { setMic('idle'); return keepListeningForChoice(); }
     S.speechEndAt = performance.now();
     setMic('busy');
     try {
@@ -129,9 +163,13 @@ async function stopListening() {
       checkPin(res);
       const out = await res.json();
       if (!res.ok) throw new Error(out.error || 'Speech-to-text failed');
-      if (!out.transcript?.trim()) { setMic('idle'); setStatus('கேட்கல, மீண்டும் சொல்லுங்க', "I didn't catch that. Please try again."); return; }
-      handleTranscript(out.transcript, { asrMs: out.asrMs });
-    } catch (e) { toast(e.message); setMic('idle'); }
+      if (!out.transcript?.trim()) {
+        setMic('idle');
+        if (auto && S.choosing) return keepListeningForChoice();
+        setStatus('கேட்கல, மீண்டும் சொல்லுங்க', "I didn't catch that. Please try again."); return;
+      }
+      handleTranscript(out.transcript, { asrMs: out.asrMs, auto });
+    } catch (e) { toast(e.message); setMic('idle'); S.auto.until = 0; }
   }
 }
 
@@ -139,6 +177,7 @@ async function stopListening() {
 async function handleTranscript(text, opts = {}) {
   text = String(text || '').trim();
   if (!text) return;
+  if (opts.source) { cancelAutoListen(); S.voiceMode = false; } else S.voiceMode = true;
   if (!S.speechEndAt || opts.source) S.speechEndAt = performance.now();
   S.busy = true; setMic('busy');
   showHeard(text, { confidence: opts.confidence });
@@ -158,12 +197,17 @@ async function handleTranscript(text, opts = {}) {
       S.uiMs = Math.round(performance.now() - S.speechEndAt);
       renderCards();
       showHeard(text, { confidence: opts.confidence, ms: S.uiMs });
+      // New options: listen for his choice. Stop after 3 rounds in a row of hearing something
+      // that isn't a choice (a TV or other people talking), so it doesn't loop forever.
+      S.auto.rounds = opts.auto ? S.auto.rounds + 1 : 0;
+      S.auto.until = S.voiceMode && S.auto.rounds < 3 ? Date.now() + AUTO_LISTEN_MS : 0;
     }
   } catch (e) {
     toast(e.message);
   } finally {
     S.busy = false; S.speechEndAt = 0;
     if (!S.listening) setMic('idle');
+    keepListeningForChoice();
   }
 }
 
@@ -189,6 +233,7 @@ function renderCards() {
 async function choose(index, via) {
   const item = S.req?.suggestions[index];
   if (!item) return;
+  cancelAutoListen(); // the mic must not hear the sentence being spoken
   try {
     const out = await api('/api/select', { requestId: S.req.requestId, id: item.id, uiMs: S.uiMs, via });
     S.choosing = false;
@@ -203,6 +248,7 @@ async function more() {
   api('/api/reject', { requestId: S.req.requestId, page: S.page }).catch(() => {});
   S.page += 1;
   renderCards();
+  if (S.auto.until) S.auto.until = Date.now() + AUTO_LISTEN_MS; // fresh time to read the new options
 }
 
 // ---------- speaking ----------
@@ -285,6 +331,7 @@ function siren(seconds = 2.4) {
 }
 
 async function showEmergency(em, info = {}) {
+  cancelAutoListen();
   S.alertId = info.alertId || null;
   $('emTa').textContent = em.ta;
   $('emEn').textContent = em.en;
@@ -310,7 +357,11 @@ async function cancelEmergency() {
 
 // ---------- wiring ----------
 function wire() {
-  $('mic').onclick = () => (S.listening ? stopListening() : startListening());
+  $('mic').onclick = () => {
+    if (!S.listening) return startListening();
+    if (S.autoSession) S.auto.until = 0; // he tapped to stop hands-free listening: don't restart it
+    stopListening();
+  };
   $('moreBtn').onclick = () => more();
   $('doneBtn').onclick = hideSpoken;
   $('repeatBtn').onclick = () => S.spoken && speak(S.spoken.ta);

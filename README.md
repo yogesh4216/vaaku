@@ -12,7 +12,7 @@ Built for **Scaler × Wispr Flow: Build for Bharat 2026**, theme *Everyday acces
 
 1. **Speak.** Tap the big mic and say a few words in Tamil, Tanglish or broken English.
 2. **See 3 sentences.** Vaakku shows its 3 best guesses as full Tamil sentences with English below, and shows exactly what it heard.
-3. **Pick by voice.** Say *ஒன்னு / ரெண்டு / மூணு*, or *இல்ல* ("no") for three more.
+3. **Pick by voice, no second tap.** The mic starts listening again by itself as soon as the options appear, so he taps only once. Say *ஒன்னு / ரெண்டு / மூணு*, or *இல்ல* ("no") for three more. It listens for up to 30 seconds, stops the moment he picks, and gives up after three rounds of hearing something that isn't a choice (a TV, other people talking). Typed and sample tries don't turn this on.
 4. **Spoken aloud.** The chosen sentence is spoken in Tamil. If it is a call ("Priya… phone") and her number is saved, the phone dials Priya.
 5. **It learns.** When he picks *"Call Karthik"* after saying *"kanna"* (a pet name the phrasebook didn't know), *kanna* ranks Karthik first next time.
 6. **Emergency rule, no AI.** Words like *"nenju… vali"* (chest pain), *"moochu"* (breath) or *"vizhunthutten"* (I fell) skip the suggestions. Vaakku sounds a siren, speaks an alert, and notifies the caregiver.

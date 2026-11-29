@@ -355,8 +355,37 @@ async function cancelEmergency() {
   idle();
 }
 
+// ---------- taps that work with shaky hands ----------
+// A tremor turns one tap into two or three. Any tap within 1 s of the last one is ignored, so a second
+// tap can't stop the mic it just started or hit a button that just appeared (like "Cancel" on the
+// emergency screen). SOS always works. The type box, sample buttons and caregiver link are left alone.
+const TAP_GAP_MS = 1000;
+const TAP_EXEMPT = '#typebox, #typeToggle, #samples, .gear';
+let lastTapAt = -Infinity;
+function tapAllowed() {
+  const now = performance.now();
+  if (now - lastTapAt < TAP_GAP_MS) return false;
+  lastTapAt = now;
+  return true;
+}
+
+function overlayOpen() { return ['spoken', 'calling', 'emergency'].some((id) => !$(id).classList.contains('hidden')); }
+
 // ---------- wiring ----------
 function wire() {
+  window.addEventListener('click', (e) => {
+    if (!e.isTrusted || e.target.closest(TAP_EXEMPT)) return;
+    if (e.target.closest('#sos')) { lastTapAt = performance.now(); return; }
+    if (!tapAllowed()) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+
+  // Tap anywhere: a tap on any empty spot of the screen starts the mic, so there's nothing to aim at.
+  document.addEventListener('click', (e) => {
+    if (e.target.closest('button, a, input, textarea, select')) return;
+    if (!$('typebox').classList.contains('hidden') || overlayOpen() || S.listening || S.busy) return;
+    startListening();
+  });
+
   $('mic').onclick = () => {
     if (!S.listening) return startListening();
     if (S.autoSession) S.auto.until = 0; // he tapped to stop hands-free listening: don't restart it
@@ -379,6 +408,9 @@ function wire() {
   $('samples').querySelectorAll('.chip').forEach((c) => { c.onclick = () => handleTranscript(c.textContent, { source: 'sample' }); });
   document.addEventListener('keydown', (e) => {
     if (e.target.tagName === 'INPUT') return;
+    // A switch or key pressed twice by a shaky hand counts once, like a tap.
+    const action = e.code === 'Space' || (S.choosing && (['1', '2', '3'].includes(e.key) || e.key.toLowerCase() === 'n'));
+    if (action && (e.repeat || !tapAllowed())) { e.preventDefault(); return; }
     if (e.code === 'Space') { e.preventDefault(); $('mic').click(); }
     else if (['1', '2', '3'].includes(e.key) && S.choosing) choose(S.page * S.cfg.page + Number(e.key) - 1, 'key');
     else if (e.key.toLowerCase() === 'n' && S.choosing) more();

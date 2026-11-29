@@ -8,6 +8,7 @@ let lastAlertSeen = null;
 
 async function api(path, body, method) {
   const res = await fetch(path, { method: method || (body ? 'POST' : 'GET'), headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  if (res.status === 401) location.href = `/login?next=${encodeURIComponent(location.pathname)}`;
   const out = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(out.error || res.statusText);
   return out;
@@ -36,9 +37,14 @@ function render() {
   $('history').innerHTML = state.history.length ? `<table><tbody>${state.history.map((h) => `
     <tr><td class="note">${time(h.at)}</td><td><div class="ta"><b>${esc(h.ta)}</b></div><div class="note">${esc(h.en)} · heard “${esc(h.heard)}” · option ${h.rank}</div></td></tr>`).join('')}</tbody></table>` : '<p class="note">Nothing yet.</p>';
 
+  $('signOut').classList.toggle('hidden', !state.pin);
+  $('storageNote').classList.toggle('hidden', state.storage !== 'temporary');
+
   $('contacts').innerHTML = state.contacts.map((p, i) => `
     <tr><td>${esc(p.name)}</td><td class="ta">${esc(p.name_ta)}</td><td>${esc(p.relation)}</td>
-    <td><input data-phone="${i}" value="${esc(p.phone)}" placeholder="+91…" style="background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:6px;width:140px"></td>
+    <td>${p.phoneFromServer
+      ? `<span title="Set in FAMILY_PHONES on the server. Change it there.">${esc(p.phone)} 🔒</span>`
+      : `<input data-phone="${i}" value="${esc(p.phone)}" placeholder="+91…" style="background:var(--panel-2);border:1px solid var(--line);color:var(--fg);border-radius:8px;padding:6px;width:140px">`}</td>
     <td>${esc((p.nicknames || []).join(', '))}</td><td><button class="small-btn danger" data-del-contact="${i}">Remove</button></td></tr>`).join('');
 
   $('learned').innerHTML = state.learned.length ? `<table><thead><tr><th>When he says</th><th>He means</th><th>Times</th></tr></thead><tbody>${state.learned.map((l) => `<tr><td class="ta">“${esc(l.word)}”</td><td>${esc(l.means)}</td><td>${l.times}</td></tr>`).join('')}</tbody></table>` : '<p class="note">Nothing learned yet. When he picks a sentence, Vaakku remembers which words he used for it.</p>';

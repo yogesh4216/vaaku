@@ -5,8 +5,12 @@ const TA_NUM = ['ஒன்னு', 'ரெண்டு', 'மூணு'];
 const SAMPLES = ['thanni… maathirai', 'தண்ணி… மாத்திரை', 'Priya… phone', 'kanna', 'nenju… vali', 'kaal vali'];
 const S = { cfg: null, req: null, page: 0, choosing: false, listening: false, busy: false, speechEndAt: 0, uiMs: null, rec: null, sr: null, alertId: null, alarm: null, spoken: null };
 
+// With a PIN set on the server, a signed-out device is sent to the PIN screen.
+function checkPin(res) { if (res.status === 401) location.href = `/login?next=${encodeURIComponent(location.pathname)}`; }
+
 async function api(path, body, method) {
   const res = await fetch(path, { method: method || (body ? 'POST' : 'GET'), headers: body ? { 'content-type': 'application/json' } : {}, body: body ? JSON.stringify(body) : undefined });
+  checkPin(res);
   if (!res.ok) { let msg = res.statusText; try { msg = (await res.json()).error || msg; } catch {} throw new Error(msg); }
   return res.json();
 }
@@ -122,6 +126,7 @@ async function stopListening() {
     setMic('busy');
     try {
       const res = await fetch('/api/stt', { method: 'POST', headers: { 'content-type': 'audio/wav' }, body: wav });
+      checkPin(res);
       const out = await res.json();
       if (!res.ok) throw new Error(out.error || 'Speech-to-text failed');
       if (!out.transcript?.trim()) { setMic('idle'); setStatus('கேட்கல, மீண்டும் சொல்லுங்க', "I didn't catch that. Please try again."); return; }

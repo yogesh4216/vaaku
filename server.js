@@ -25,6 +25,89 @@ const requests = new Map(); // requestId -> { tokens, suggestions, transcript, a
 const ttsCache = new Map();
 const data = () => store.get();
 
+// Hosts like Render's free plan wipe local files on every restart, so data/store.json starts over.
+// Set VAAKKU_STORE to a path on a persistent disk to keep it.
+const TEMP_STORAGE = Boolean(process.env.RENDER) && !process.env.VAAKKU_STORE;
+
+// ---------- family phone numbers set on the server ----------
+// FAMILY_PHONES="Priya=+919800000000, Karthik=+919800000001" survives restarts and never goes into git.
+// These numbers win over numbers typed on the caregiver page.
+const cleanPhone = (p) => String(p || '').replace(/[^+\d]/g, '').slice(0, 16);
+const norm = (s) => String(s || '').trim().toLowerCase();
+const FAMILY_PHONES = [];
+for (const part of String(process.env.FAMILY_PHONES || '').split(/[,;\n]/)) {
+  if (!part.trim()) continue;
+  const m = part.match(/^\s*([^=:]+?)\s*[=:]\s*(.+?)\s*$/);
+  if (m && cleanPhone(m[2])) FAMILY_PHONES.push({ name: m[1], phone: cleanPhone(m[2]) });
+  else console.warn(`[FAMILY_PHONES] skipped "${part.trim()}": use Name=+91XXXXXXXXXX`);
+}
+const isNamed = (c, name) => [c.id, c.name, c.name_ta, ...(c.nicknames || [])].some((n) => n && norm(n) === norm(name));
+const serverPhone = (c) => FAMILY_PHONES.find((f) => isNamed(c, f.name))?.phone || '';
+
+function applyFamilyPhones(d, { addMissing = false } = {}) {
+  for (const { name, phone } of FAMILY_PHONES) {
+    let c = d.contacts.find((x) => isNamed(x, name));
+    if (!c && addMissing) {
+      c = { id: norm(name).replace(/[^a-z0-9]+/g, '_').slice(0, 40) || crypto.randomUUID().slice(0, 8), name, name_ta: name, dative_ta: '', accusative_ta: '', relation: '', phone: '', nicknames: [norm(name)] };
+      d.contacts.push(c);
+    }
+    if (c) c.phone = phone;
+  }
+}
+
+// ---------- optional PIN for the whole app ----------
+// With VAAKKU_PIN set, both screens and the API need the PIN once per device (kept in a cookie for a year).
+// Changing the PIN signs every device out.
+const PIN = String(process.env.VAAKKU_PIN || '').trim();
+const tokenFor = (pin) => crypto.createHmac('sha256', String(pin)).update('vaakku-auth-v1').digest('hex');
+const AUTH_TOKEN = PIN ? tokenFor(PIN) : '';
+const sameToken = (t) => t.length === AUTH_TOKEN.length && crypto.timingSafeEqual(Buffer.from(t), Buffer.from(AUTH_TOKEN));
+
+function isAuthed(req) {
+  if (!PIN) return true;
+  const m = String(req.headers.cookie || '').match(/(?:^|;\s*)vaakku_auth=([a-f0-9]{64})(?:;|$)/);
+  return Boolean(m) && sameToken(m[1]);
+}
+
+// Wrong PINs: at most 5 per device and 50 in total every 15 minutes.
+const LOGIN_WINDOW_MS = 15 * 60 * 1000;
+const loginFailures = { all: [], byClient: new Map() };
+const clientOf = (req) => String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress || '?';
+function loginBlocked(client) {
+  const cutoff = Date.now() - LOGIN_WINDOW_MS;
+  loginFailures.all = loginFailures.all.filter((t) => t > cutoff);
+  const mine = (loginFailures.byClient.get(client) || []).filter((t) => t > cutoff);
+  if (mine.length) loginFailures.byClient.set(client, mine); else loginFailures.byClient.delete(client);
+  return mine.length >= 5 || loginFailures.all.length >= 50;
+}
+function recordLoginFailure(client) {
+  const now = Date.now();
+  if (loginFailures.byClient.size > 500) loginFailures.byClient.clear();
+  loginFailures.all.push(now);
+  loginFailures.byClient.set(client, [...(loginFailures.byClient.get(client) || []), now]);
+}
+
+const safeNext = (next) => (typeof next === 'string' && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/');
+function redirect(res, location, headers = {}) { res.writeHead(302, { location, 'cache-control': 'no-store', ...headers }); res.end(); }
+function authCookie(req, value, maxAge) {
+  const secure = req.headers['x-forwarded-proto'] === 'https' || req.socket.encrypted;
+  return `vaakku_auth=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; SameSite=Lax${secure ? '; Secure' : ''}`;
+}
+
+async function login(req, res) {
+  if (!PIN) return send(res, 200, { ok: true });
+  const client = clientOf(req);
+  if (loginBlocked(client)) return send(res, 429, { error: 'Too many wrong tries. Please wait 15 minutes.' });
+  let body = {};
+  try { body = JSON.parse((await readBody(req, 4096)).toString('utf8') || '{}'); } catch { /* treated as a wrong PIN */ }
+  if (!sameToken(tokenFor(String(body.pin || '').trim()))) {
+    recordLoginFailure(client);
+    return send(res, 401, { error: 'Wrong PIN' });
+  }
+  res.setHeader('set-cookie', authCookie(req, AUTH_TOKEN, 365 * 24 * 3600));
+  return send(res, 200, { ok: true });
+}
+
 function send(res, status, body, type = 'application/json') {
   const payload = type === 'application/json' ? JSON.stringify(body) : body;
   res.writeHead(status, { 'content-type': type, 'cache-control': 'no-store' });
@@ -225,9 +308,11 @@ const routes = {
   'GET /api/state': async () => {
     const d = data();
     return {
-      profile: d.profile, contacts: d.contacts, phrases: d.phrases, capabilities: providers.capabilities(),
+      profile: d.profile, phrases: d.phrases, capabilities: providers.capabilities(),
+      contacts: d.contacts.map((c) => ({ ...c, phoneFromServer: Boolean(serverPhone(c)) })),
       stats: stats(d), learned: learnedSummary(d),
       history: (d.history || []).slice(-50).reverse(), alerts: (d.alerts || []).slice(-20).reverse(),
+      pin: Boolean(PIN), storage: TEMP_STORAGE ? 'temporary' : 'file',
     };
   },
 
@@ -247,9 +332,10 @@ const routes = {
       id: String(c.id || c.name).toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 40) || crypto.randomUUID().slice(0, 8),
       name: String(c.name).slice(0, 60), name_ta: String(c.name_ta || c.name).slice(0, 60),
       dative_ta: c.dative_ta ? String(c.dative_ta).slice(0, 60) : '', accusative_ta: c.accusative_ta ? String(c.accusative_ta).slice(0, 60) : '',
-      relation: String(c.relation || '').slice(0, 40), phone: String(c.phone || '').replace(/[^+\d]/g, '').slice(0, 16),
+      relation: String(c.relation || '').slice(0, 40), phone: cleanPhone(c.phone),
       nicknames: (Array.isArray(c.nicknames) ? c.nicknames : String(c.nicknames || '').split(',')).map((n) => String(n).trim()).filter(Boolean).slice(0, 10),
     }));
+    applyFamilyPhones(d);
     store.save();
     return { contacts: d.contacts };
   },
@@ -274,17 +360,24 @@ const routes = {
     return { removed: before - d.phrases.length };
   },
 
-  'POST /api/reset': async () => { store.reset(); requests.clear(); return { ok: true }; },
+  'POST /api/reset': async () => { applyFamilyPhones(store.reset(), { addMissing: true }); store.save(true); requests.clear(); return { ok: true }; },
 };
 
 function pick(obj, keys) { return Object.fromEntries(keys.filter((k) => obj[k] != null).map((k) => [k, String(obj[k]).slice(0, 80)])); }
 
+// Files anyone may load without the PIN: the sign-in page and what it needs. Everything else needs it.
+const OPEN_EXT = new Set(['.css', '.js', '.svg', '.woff2', '.webmanifest', '.txt', '.png', '.ico']);
+
 function serveStatic(req, res, url) {
-  let rel = decodeURIComponent(url.pathname);
+  let rel;
+  try { rel = decodeURIComponent(url.pathname); } catch { return send(res, 400, { error: 'Bad path' }); }
   if (rel === '/') rel = '/index.html';
   if (rel === '/caregiver') rel = '/caregiver.html';
+  if (rel === '/login') rel = '/login.html';
   const file = path.normalize(path.join(PUBLIC, rel));
-  if (!file.startsWith(PUBLIC)) return send(res, 403, { error: 'Forbidden' });
+  if (!file.startsWith(PUBLIC + path.sep)) return send(res, 403, { error: 'Forbidden' });
+  const open = OPEN_EXT.has(path.extname(file).toLowerCase()) || path.basename(file).toLowerCase() === 'login.html';
+  if (!open && !isAuthed(req)) return redirect(res, `/login?next=${encodeURIComponent(url.pathname)}`);
   fs.readFile(file, (err, buf) => {
     if (err) return send(res, 404, { error: 'Not found' });
     res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache' });
@@ -294,6 +387,10 @@ function serveStatic(req, res, url) {
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
+  if (req.method === 'POST' && url.pathname === '/api/login') return login(req, res).catch((e) => send(res, 500, { error: e.message }));
+  if (url.pathname === '/logout') return redirect(res, PIN ? '/login' : '/', { 'set-cookie': authCookie(req, '', 0) });
+  if (url.pathname === '/login' && isAuthed(req)) return redirect(res, safeNext(url.searchParams.get('next')));
+  if (url.pathname.startsWith('/api/') && !isAuthed(req)) return send(res, 401, { error: 'Enter the PIN first', needPin: true });
   const handler = routes[`${req.method} ${url.pathname}`];
   if (!handler) {
     if (url.pathname.startsWith('/api/')) return send(res, 404, { error: 'Not found' });
@@ -312,12 +409,18 @@ const server = http.createServer(async (req, res) => {
 });
 
 store.load();
+applyFamilyPhones(store.get(), { addMissing: true });
+store.save(true);
 if (require.main === module) {
   server.listen(PORT, () => {
     const c = providers.capabilities();
     console.log(`Vaakku running on http://localhost:${PORT}`);
     console.log(`  speech-to-text: ${c.stt} · voice: ${c.tts} · AI re-ranking: ${c.llm ? c.llmModel : 'off (rules only)'} · alerts: ${c.alerts}`);
     console.log(`  caregiver page: http://localhost:${PORT}/caregiver`);
+    console.log(`  PIN: ${PIN ? 'on' : 'off'} · phone numbers from FAMILY_PHONES: ${FAMILY_PHONES.length}`);
+    if (!PIN && store.get().contacts.some((x) => x.phone)) console.warn('  Warning: no VAAKKU_PIN set, so anyone who can open this server can see the family phone numbers.');
+    if (PIN && PIN.length < 6) console.warn('  Warning: VAAKKU_PIN is short. Use at least 6 characters on a public server.');
+    if (TEMP_STORAGE) console.warn('  Note: this host wipes data/store.json on restart. Learned words, history, stats and caregiver-page edits will reset; FAMILY_PHONES and VAAKKU_PIN are kept.');
   });
 }
 

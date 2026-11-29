@@ -30,6 +30,18 @@ Without any keys, Vaakku uses Chrome's built-in speech recognition (Tamil, `ta-I
 
 **On a phone:** browsers only allow the mic on `https` or `localhost`. Deploy it (any Node host, e.g. Render: build command none, start `node server.js`), or open a tunnel such as `npx localtunnel --port 3000`.
 
+### Before real phone numbers go online
+
+A deployed Vaakku is open to anyone who has the link, and Render's free plan wipes `data/store.json` every time the service restarts (including after 15 minutes idle). Set these as environment variables on the host, not in the repo:
+
+| Variable | What it does |
+| --- | --- |
+| `VAAKKU_PIN` | Both screens and the API ask for this PIN once per device. Use at least 6 characters. Changing it signs every device out; `/logout` signs out one device. |
+| `FAMILY_PHONES` | Phone numbers that survive restarts, e.g. `Priya=+919800000000, Karthik=+919800000001`. Names match the family list or a nickname; a new name is added to the list. These show a 🔒 on the caregiver page and can only be changed on the server. |
+| `VAAKKU_STORE` | Path for the data file, e.g. on a mounted disk, to keep learned words, history and stats across restarts. |
+
+Without a persistent disk, learned words, today's log, accuracy stats and anything typed on the caregiver page reset on restart. Record your accuracy tests on a laptop (`http://localhost:3000` in Chrome) or in one sitting.
+
 ### Optional keys (`.env`, see `.env.example`)
 
 | Key | Turns on |
@@ -68,6 +80,7 @@ To fill the pitch-deck table, record your test sessions by voice and read the nu
 - Speech recognisers are trained on typical speech. On dysarthric speech they will often mishear, which is why Vaakku shows its guesses, lets the user correct by voice, and learns. Clinical validation with a speech therapist is the next step.
 - Vaakku is a communication aid, **not a medical device**. The emergency rule alerts the caregiver; it does not call emergency services.
 - Data stays on the server you run (`data/store.json`). Audio goes to Sarvam only when a Sarvam key is set.
+- Without `VAAKKU_PIN`, anyone with the link can open both screens, including family phone numbers.
 
 ## Project layout
 
@@ -78,7 +91,7 @@ src/engine.js        ranking, learning, emergency rule, voice choice ("onnu", "i
 src/ai.js            optional LLM re-ranking and merge
 src/providers.js     Sarvam STT/TTS, OpenAI-compatible LLM, ntfy alerts
 src/store.js         JSON file store (data/store.json, created from data/seed.json)
-public/              patient screen (index.html, app.js), caregiver page, styles, font
+public/              patient screen (index.html, app.js), caregiver page, PIN screen, styles, font
 eval/                simulated test set and runner
 ```
 

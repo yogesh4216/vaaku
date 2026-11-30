@@ -1,0 +1,22 @@
+# Start Vaakku with one command:
+#   docker compose up --build
+# Then open http://localhost:3000 (patient screen) and http://localhost:3000/caregiver (caregiver page).
+#
+# No keys and no .env file are needed: without keys, Vaakku uses the browser's own Tamil speech
+# recognition and voice, and its on-device rules engine. Optional settings (see .env.example) are
+# taken from your shell or from a .env file next to this one, if you create it.
+services:
+  vaakku:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: "3000"
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      NTFY_TOPIC: ${NTFY_TOPIC:-}
+      VAAKKU_PIN: ${VAAKKU_PIN:-}
+      FAMILY_PHONES: ${FAMILY_PHONES:-}
+    restart: unless-stopped

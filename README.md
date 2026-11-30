@@ -36,18 +36,29 @@ Murugan (our simulated user) manages a few broken words, such as *"thanni… maa
 
 `/caregiver` shows what he said today, emergency alerts (with an optional alert sound), the words Vaakku has learned, the family list (names, nicknames and phone numbers, which can be filled in by voice), the phrasebook, and accuracy stats counted only from real spoken tries.
 
-## Run it locally (no keys needed)
+## Run it (no keys, no `.env` needed)
+
+**With Docker, one command:**
 
 ```bash
 git clone https://github.com/yogesh4216/vaaku.git && cd vaaku
-node server.js          # Node 18+; there are no dependencies to install
+docker compose up --build
 ```
 
-Open **http://localhost:3000** in **Chrome** (patient screen) and **http://localhost:3000/caregiver**.
+**Or with Node 18+** (there are no dependencies to install):
+
+```bash
+git clone https://github.com/yogesh4216/vaaku.git && cd vaaku
+node server.js
+```
+
+Open **http://localhost:3000** in **Chrome** (patient screen) and **http://localhost:3000/caregiver**. Chrome allows the mic on `localhost`, so voice works straight away.
 
 Without keys, Vaakku uses Chrome's own Tamil speech recognition (`ta-IN`), the device's Tamil voice and the on-device rules engine. No mic? Use the sample buttons or "⌨ Type" to try the full flow.
 
 ### Optional keys (`.env`, see `.env.example`; never commit `.env`)
+
+Copy `.env.example` to `.env` and fill in what you have; both `node server.js` and `docker compose` read it. Nothing is required.
 
 | Key | Turns on |
 | --- | --- |
@@ -114,6 +125,8 @@ data/seed.json       the simulated demo profile, family and phrasebook
 public/              patient screen, caregiver page, PIN screen, styles, Tamil font, icon
 eval/                simulated test set and runner (npm run eval)
 demo/                the submission demo video
+Dockerfile           Node 22 image; no install step, no keys
+docker-compose.yml   docker compose up --build → http://localhost:3000
 ```
 
 ## Team and licence

@@ -2,7 +2,7 @@
 
 **Broken speech in. A full sentence out, spoken aloud in Tamil.**
 
-▶ **Demo video (2:56):** [demo/vaakku-demo.mp4](demo/vaakku-demo.mp4)
+▶ **Demo video (2:56):** [youtu.be/J_v0Lpa0E7k](https://youtu.be/J_v0Lpa0E7k) (also in this repo: [demo/vaakku-demo.mp4](demo/vaakku-demo.mp4))
 🌐 **Try it live:** [vaakku-kscd.onrender.com](https://vaakku-kscd.onrender.com) (patient screen) · [/caregiver](https://vaakku-kscd.onrender.com/caregiver) (caregiver page)
 
 Built for **Scaler × Wispr Flow: Build for Bharat 2026**, theme *Everyday access for all*, by **Team Symbiotes**.

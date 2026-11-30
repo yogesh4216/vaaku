@@ -202,7 +202,7 @@ const routes = {
 
     // While options are on screen, "onnu" / "rendu" / "illa" control the list.
     if (body.choosingRequestId && requests.has(body.choosingRequestId)) {
-      const choice = engine.parseChoice(tokens);
+      const choice = engine.parseChoice(tokens, transcript);
       if (choice) return { type: 'choice', choice: choice.type, index: choice.index ?? null };
     }
 

@@ -64,8 +64,14 @@ function detectEmergency(tokens) {
   return null;
 }
 
-// Used only while options are on screen: "onnu" picks #1, "illa" asks for more.
-function parseChoice(tokens) {
+// Sarvam writes a spoken number as a digit ("ஒன்னு" comes back as "1."), and tokenize() drops
+// one-character tokens, so a bare digit or Tamil numeral is read straight from the transcript.
+const DIGIT_CHOICE = { 1: 0, 2: 1, 3: 2, '௧': 0, '௨': 1, '௩': 2 };
+
+// Used only while options are on screen: "onnu" (or "1") picks #1, "illa" asks for more.
+function parseChoice(tokens, transcript = '') {
+  const bare = String(transcript).normalize('NFC').replace(/[\s,.!?…।|"“”'‘’()\-_/]+/g, '');
+  if (Object.hasOwn(DIGIT_CHOICE, bare)) return { type: 'pick', index: DIGIT_CHOICE[bare] };
   if (!tokens.length || tokens.length > 3) return null;
   for (const t of tokens) {
     for (let i = 0; i < CHOICE_WORDS.length; i++) {

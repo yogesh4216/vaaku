@@ -36,12 +36,23 @@ engine.learn(data, before.tokens, 'c:karthik:call');
 const after = engine.rank(data, { transcript: 'kanna', now: new Date(2026, 0, 1, 9) });
 const posAfter = after.ranked.findIndex((r) => r.id === 'c:karthik:call') + 1;
 
+// Picking by voice while options are on screen. Sarvam returns spoken numbers as digits ("1.").
+const CHOICES = [['onnu', 'pick', 0], ['ஒன்னு', 'pick', 0], ['1.', 'pick', 0], ['1', 'pick', 0], ['rendu', 'pick', 1], ['2.', 'pick', 1],
+  ['௨', 'pick', 1], ['moonu', 'pick', 2], ['3', 'pick', 2], ['illa', 'more', null], ['இல்ல.', 'more', null], ['thanni maathirai', null, null]];
+let choiceOk = 0;
+for (const [said, type, index] of CHOICES) {
+  const c = engine.parseChoice(engine.tokenize(said), said);
+  if ((c?.type ?? null) === type && (type !== 'pick' || c.index === index)) choiceOk++;
+  else misses.push(`  choice "${said}" → wanted ${type}${type === 'pick' ? ` #${index + 1}` : ''}, got ${c ? `${c.type}${c.type === 'pick' ? ` #${c.index + 1}` : ''}` : 'nothing'}`);
+}
+
 const n = set.items.length;
 const pct = (x) => `${Math.round((100 * x) / n)}%`;
 console.log(`Vaakku engine eval: ${n} simulated utterances (${path.basename(file)})`);
 console.log(`  right sentence first:   ${top1}/${n} (${pct(top1)})`);
 console.log(`  right sentence in top 3: ${top3}/${n} (${pct(top3)})`);
 console.log(`  emergency rule:         ${emOk}/${(set.emergencies || []).length} correct (incl. no false alarms)`);
+console.log(`  voice choices:          ${choiceOk}/${CHOICES.length} understood ("onnu", "1.", "illa"…)`);
 console.log(`  engine time:            ${(times.reduce((a, b) => a + b, 0) / n).toFixed(1)} ms average`);
 console.log(`  learning "kanna" → Call Karthik: option #${posBefore} before one pick, #${posAfter} after`);
 if (misses.length) console.log(`Not first:\n${misses.join('\n')}`);
